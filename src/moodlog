@@ -340,6 +340,10 @@ def legacy_id(*parts):
 
 
 STAMP_RE = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$")
+# Entries, events and dreams written before sync existed (before 2.0) have no change time.
+# They get this one, older than any real change: without it a computer that receives them
+# from the phone (a second PC) would throw them away as broken.
+OLDEST_STAMP = "1970-01-01T00:00:00.000Z"
 
 
 def clean_stamp(value):
@@ -416,7 +420,7 @@ class Store:
                         seen[key] = seen.get(key, 0) + 1
                         eid = legacy_id(day, time, mood, scales[0], scales[1], note, seen[key])
                     self.days.setdefault(day, []).append(
-                        [time, mood, note] + scales + [eid, clean_stamp(row.get("updated")),
+                        [time, mood, note] + scales + [eid, (clean_stamp(row.get("updated")) or OLDEST_STAMP),
                                                        truthy(row.get("private")),
                                                        clean_feelings(row.get("feelings") or ""),
                                                        clean_activities(row.get("activities") or "")])
@@ -813,7 +817,7 @@ class EventStore:
                 note = row.get("note") or ""
                 if not eid:
                     eid = legacy_id("event", day, kind, title, note)
-                self.items.append([day, kind, title, note, eid, clean_stamp(row.get("updated"))])
+                self.items.append([day, kind, title, note, eid, (clean_stamp(row.get("updated")) or OLDEST_STAMP)])
         self.sort()
 
     def save(self):
@@ -983,7 +987,7 @@ class DreamStore(EventStore):
                     continue
                 if not eid:
                     eid = legacy_id("dream", day, feeling, tags, text_)
-                self.items.append([day, feeling, tags, text_, eid, clean_stamp(row.get("updated")),
+                self.items.append([day, feeling, tags, text_, eid, (clean_stamp(row.get("updated")) or OLDEST_STAMP),
                                    truthy(row.get("private"))])
         self.sort()
 
@@ -3971,7 +3975,7 @@ def stores_from_json(doc):
     for item in (doc.get("entries") or [])[:200000]:
         if not isinstance(item, dict):
             continue
-        day, eid, stamp = day_of(item.get("date")), str(item.get("id") or "")[:64], clean_stamp(item.get("updated"))
+        day, eid, stamp = day_of(item.get("date")), str(item.get("id") or "")[:64], clean_stamp(item.get("updated")) or OLDEST_STAMP
         if not day or not eid or not stamp:
             continue
         time = str(item.get("time") or "")
@@ -3985,7 +3989,7 @@ def stores_from_json(doc):
     for item in (doc.get("events") or [])[:20000]:
         if not isinstance(item, dict):
             continue
-        day, eid, stamp = day_of(item.get("date")), str(item.get("id") or "")[:64], clean_stamp(item.get("updated"))
+        day, eid, stamp = day_of(item.get("date")), str(item.get("id") or "")[:64], clean_stamp(item.get("updated")) or OLDEST_STAMP
         title = " ".join(str(item.get("title") or "").split())[:500]
         if not day or not eid or not stamp or not title:
             continue
@@ -4018,7 +4022,7 @@ def dreams_from_json(doc):
             day = dt.date.fromisoformat(str(item.get("date")))
         except ValueError:
             continue
-        eid, stamp = str(item.get("id") or "")[:64], clean_stamp(item.get("updated"))
+        eid, stamp = str(item.get("id") or "")[:64], clean_stamp(item.get("updated")) or OLDEST_STAMP
         feeling = item.get("feeling") if item.get("feeling") in DREAM_FEELING_LABELS else ""
         tags = clean_tags(item.get("tags") if isinstance(item.get("tags"), (list, str)) else "")
         text_ = str(item.get("text") or "")[:50000]
