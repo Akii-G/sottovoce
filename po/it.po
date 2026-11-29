@@ -3034,3 +3034,27 @@ msgstr "Su Mac, se macOS chiede se Sottovoce può accettare connessioni di rete 
 
 msgid "To receive your phone's entries and remind you while the window is closed."
 msgstr "Per ricevere le voci dal telefono e ricordarti di scrivere anche a finestra chiusa."
+
+msgid "Sottovoce for Mac: the same app on Intel and Apple silicon Macs, with phone sync and the daily reminder. Download the .dmg from the release and drag Sottovoce to Applications; the first time, allow it in System Settings → Privacy & Security → Open Anyway."
+msgstr "Sottovoce per Mac: la stessa app sui Mac Intel e Apple silicon, con la sincronizzazione col telefono e il promemoria giornaliero. Scarica il .dmg dalla release e trascina Sottovoce in Applicazioni; la prima volta consentila in Impostazioni di Sistema → Privacy e sicurezza → Apri comunque."
+
+msgid "Flatpak for Linux: install Sottovoce-Linux-<version>.flatpak with flatpak install. It uses the same folders as the .deb, so your diary is already there. Phone sync and the reminder run in the background; the desktop may ask you once to allow that."
+msgstr "Flatpak per Linux: installa Sottovoce-Linux-<versione>.flatpak con flatpak install. Usa le stesse cartelle del .deb, quindi il tuo diario è già lì. La sincronizzazione col telefono e il promemoria funzionano in background; il desktop potrebbe chiederti una volta di consentirlo."
+
+msgid "More than one PC: Sottovoce for iPhone and Android 2.6 can sync with several PCs, and pass what you write on one to the others."
+msgstr "Più di un PC: Sottovoce per iPhone e Android 2.6 si sincronizza con più PC e passa agli altri ciò che scrivi su uno."
+
+msgid "Fixed: moods, events and dreams written before version 2.0 didn't reach a second PC through the phone."
+msgstr "Corretto: umori, eventi e sogni scritti prima della versione 2.0 non arrivavano a un secondo PC tramite il telefono."
+
+msgid "More than one PC: in Settings › Your PC, tap Add another PC (for example your Mac). The iPhone syncs with each one and passes what you write on one PC to the others. Health is sent to each PC too."
+msgstr "Più di un PC: in Impostazioni › Il tuo PC tocca Aggiungi un altro PC (per esempio il tuo Mac). L'iPhone si sincronizza con ognuno e passa agli altri ciò che scrivi su uno. Anche i dati di Salute vanno a ogni PC."
+
+msgid "A new PC gets the last year of Health the first time, not only the last week. To fill a PC that's missing older nights, tap it in Settings and choose Send the last year of Health."
+msgstr "Un nuovo PC riceve l'ultimo anno di Salute la prima volta, non solo l'ultima settimana. Per completare un PC a cui mancano le notti più vecchie, toccalo in Impostazioni e scegli Invia l'ultimo anno di Salute."
+
+msgid "More than one PC: in Settings › Your PC, tap Add another PC (for example your Mac). The phone syncs with each one and passes what you write on one PC to the others. Health data goes to each PC too."
+msgstr "Più di un PC: in Impostazioni › Il tuo PC tocca Aggiungi un altro PC (per esempio il tuo Mac). Il telefono si sincronizza con ognuno e passa agli altri ciò che scrivi su uno. Anche i dati di salute vanno a ogni PC."
+
+msgid "A new PC gets the last year of health data the first time, not only the last week. To fill a PC that's missing older nights, open it in Settings and choose Send the last year of health data."
+msgstr "Un nuovo PC riceve l'ultimo anno di dati di salute la prima volta, non solo l'ultima settimana. Per completare un PC a cui mancano le notti più vecchie, aprilo in Impostazioni e scegli Invia l'ultimo anno di dati di salute."

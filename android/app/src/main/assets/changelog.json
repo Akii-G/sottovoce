@@ -1,13 +1,15 @@
 [
  {
   "version": "2.6.0",
-  "date": "2026-11-28",
+  "date": "2026-11-29",
   "items": {
    "en": [
-    "More than one PC: in Settings › Your PC, tap Add another PC (for example your Mac). The phone syncs with each one and passes what you write on one PC to the others. Health data goes to each PC too."
+    "More than one PC: in Settings › Your PC, tap Add another PC (for example your Mac). The phone syncs with each one and passes what you write on one PC to the others. Health data goes to each PC too.",
+    "A new PC gets the last year of health data the first time, not only the last week. To fill a PC that's missing older nights, open it in Settings and choose Send the last year of health data."
    ],
    "it": [
-    "Più di un PC: in Impostazioni › Il tuo PC tocca Aggiungi un altro PC (per esempio il tuo Mac). Il telefono si sincronizza con ognuno e passa agli altri ciò che scrivi su uno. Anche i dati di salute vanno a ogni PC."
+    "Più di un PC: in Impostazioni › Il tuo PC tocca Aggiungi un altro PC (per esempio il tuo Mac). Il telefono si sincronizza con ognuno e passa agli altri ciò che scrivi su uno. Anche i dati di salute vanno a ogni PC.",
+    "Un nuovo PC riceve l'ultimo anno di dati di salute la prima volta, non solo l'ultima settimana. Per completare un PC a cui mancano le notti più vecchie, aprilo in Impostazioni e scegli Invia l'ultimo anno di dati di salute."
    ]
   }
  },

@@ -191,7 +191,9 @@ it with SideStore or AltStore.
 <img src="docs/screenshots/iphone-log.png" alt="Sottovoce for iPhone" width="300">
 
 To connect it, open **Phone sync** on the PC, switch the receiver on, and enter the
-address and token shown there in the iPhone app's Settings.
+address and token shown there in the iPhone app's Settings. With more than one
+computer (say your PC and your Mac), add each one: the phone syncs with all of them
+and passes what you write on one to the others.
 
 On iOS 26 or newer, Sottovoce for iPhone can also read the medications you log in the
 Health app (**Settings → Medication**): each day shows the doses you took or skipped,
@@ -257,12 +259,28 @@ each tab as it goes.
 
 ## Install
 
-Download `sottovoce_<version>_all.deb` from the
-[latest release](https://github.com/Akii-G/sottovoce/releases/latest), then:
+Everything is in the [latest release](https://github.com/Akii-G/sottovoce/releases/latest).
 
-    sudo apt install ./sottovoce_3.3.0_all.deb
+**On Ubuntu, Debian or Pop!_OS**, download `sottovoce_<version>_all.deb`, then:
+
+    sudo apt install ./sottovoce_3.5.0_all.deb
 
 Remove it with `sudo apt remove sottovoce`; your data is kept.
+
+**On any Linux with Flatpak**, download `Sottovoce-Linux-<version>.flatpak`, then:
+
+    flatpak install --user ./Sottovoce-Linux-3.5.0.flatpak
+
+It uses the same folders as the .deb, so you can switch from one to the other and keep
+your diary (remove the .deb first, so the two don't both run phone sync). Phone sync
+and the reminder run in the background: the first time, your desktop may ask you to
+allow that.
+
+**On a Mac** (macOS 15 or newer), download `Sottovoce-Mac-<version>-AppleSilicon.dmg`
+for a Mac with an Apple chip (M1 and newer) or `Sottovoce-Mac-<version>-Intel.dmg` for
+an Intel Mac, open it and drag Sottovoce to Applications. The app isn't signed by
+Apple, so the first time macOS stops it: open **System Settings → Privacy & Security**
+and click **Open Anyway**. Your data is in `~/Library/Application Support/Sottovoce`.
 
 **On Windows 11 or 10** (beta), download `Sottovoce-Setup-<version>.exe` from the same release
 and open it. Windows may warn that the app is from an unknown publisher, because the

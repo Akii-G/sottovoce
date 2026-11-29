@@ -4,6 +4,13 @@ Sottovoce for the PC, Sottovoce for iPhone and Sottovoce for Android have their 
 
 ## Sottovoce for the PC
 
+### 3.5.0 (2026-11-29)
+
+- Sottovoce for Mac: the same app on Intel and Apple silicon Macs, with phone sync and the daily reminder. Download the .dmg from the release and drag Sottovoce to Applications; the first time, allow it in System Settings → Privacy & Security → Open Anyway.
+- Flatpak for Linux: install Sottovoce-Linux-<version>.flatpak with flatpak install. It uses the same folders as the .deb, so your diary is already there. Phone sync and the reminder run in the background; the desktop may ask you once to allow that.
+- More than one PC: Sottovoce for iPhone and Android 2.6 can sync with several PCs, and pass what you write on one to the others.
+- Fixed: moods, events and dreams written before version 2.0 didn't reach a second PC through the phone.
+
 ### 3.4.0 (2026-11-26)
 
 - Nights without your watch: in Report for your doctor, Short nights lists the nights under 4 hours. Delete the ones when your watch was charging: they go away from Sottovoce on the PC and on your phones, and Health won't bring them back with the next sync.
@@ -192,6 +199,11 @@ Sottovoce for the PC, Sottovoce for iPhone and Sottovoce for Android have their 
 
 ## Sottovoce for iPhone
 
+### 2.6.0 (2026-11-29)
+
+- More than one PC: in Settings › Your PC, tap Add another PC (for example your Mac). The iPhone syncs with each one and passes what you write on one PC to the others. Health is sent to each PC too.
+- A new PC gets the last year of Health the first time, not only the last week. To fill a PC that's missing older nights, tap it in Settings and choose Send the last year of Health.
+
 ### 2.5.1 (2026-11-28)
 
 - Dose on this iPhone works with any install method now: no file to choose any more. In Settings › Dose on this iPhone, Update from Dose switches to Dose for a moment and it sends your medicines and doses straight back; with Update when I open Sottovoce, it happens by itself. Needs Dose for iPhone 1.4.1.
@@ -345,6 +357,11 @@ Sottovoce for the PC, Sottovoce for iPhone and Sottovoce for Android have their 
 - First version: log moods with energy, anxiety and a note, add events, browse the calendar, and sync everything with Sottovoce on your PC over your home Wi-Fi.
 
 ## Sottovoce for Android
+
+### 2.6.0 (2026-11-29)
+
+- More than one PC: in Settings › Your PC, tap Add another PC (for example your Mac). The phone syncs with each one and passes what you write on one PC to the others. Health data goes to each PC too.
+- A new PC gets the last year of health data the first time, not only the last week. To fill a PC that's missing older nights, open it in Settings and choose Send the last year of health data.
 
 ### 2.5.0 (2026-11-26)
 

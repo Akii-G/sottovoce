@@ -42,6 +42,11 @@
     <control>keyboard</control>
   </supports>
   <releases>
-    <release version="3.4.0" date="2026-11-28"/>
+    <release version="3.5.0" date="2026-11-29">
+      <description>
+        <p>Sottovoce for Mac, a Flatpak for Linux, and phone sync with more than one PC.</p>
+      </description>
+    </release>
+    <release version="3.4.0" date="2026-11-26"/>
   </releases>
 </component>
