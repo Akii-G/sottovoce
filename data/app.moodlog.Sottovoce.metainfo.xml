@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>app.moodlog.Sottovoce</id>
+  <name>Sottovoce</name>
+  <summary>A quiet mood diary</summary>
+  <summary xml:lang="it">Un diario dell'umore, sottovoce</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <developer id="io.github.akii-g">
+    <name>Akii-G</name>
+  </developer>
+  <description>
+    <p>Log how you feel in one click, with energy, anxiety, feeling words and notes. See charts, keep a dream journal, answer PHQ-9 and GAD-7, and make a PDF report for your doctor.</p>
+    <p>Everything stays in plain files on your devices. The iPhone and Android apps sync with it over your home Wi-Fi, encrypted; nothing goes through the internet.</p>
+    <p>Sottovoce reads your medicines from Dose, its sister app, when both are installed.</p>
+  </description>
+  <description xml:lang="it">
+    <p>Annota come stai con un clic, con energia, ansia, emozioni e note. Guarda i grafici, tieni un diario dei sogni, rispondi a PHQ-9 e GAD-7 e crea un resoconto PDF per il medico.</p>
+    <p>Tutto resta in file semplici sui tuoi dispositivi. Le app per iPhone e Android si sincronizzano sul Wi-Fi di casa, cifrate; niente passa da internet.</p>
+    <p>Sottovoce legge i tuoi farmaci da Dose, l'app sorella, quando ci sono entrambe.</p>
+  </description>
+  <launchable type="desktop-id">app.moodlog.Sottovoce.desktop</launchable>
+  <url type="homepage">https://github.com/Akii-G/sottovoce</url>
+  <url type="bugtracker">https://github.com/Akii-G/sottovoce/issues</url>
+  <screenshots>
+    <screenshot type="default">
+      <image>https://raw.githubusercontent.com/Akii-G/sottovoce/main/docs/screenshots/log.png</image>
+      <caption>The month calendar and the selected day</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/Akii-G/sottovoce/main/docs/screenshots/charts-dark.png</image>
+      <caption>Charts, in dark mode</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/Akii-G/sottovoce/main/docs/screenshots/dreams.png</image>
+      <caption>The dream journal</caption>
+    </screenshot>
+  </screenshots>
+  <content_rating type="oars-1.1"/>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </supports>
+  <releases>
+    <release version="3.4.0" date="2026-11-28"/>
+  </releases>
+</component>

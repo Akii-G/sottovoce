@@ -1,0 +1,49 @@
+# Sottovoce as a Flatpak, attached to the GitHub releases (not on Flathub).
+# Build: flatpak-builder --user --install --force-clean build packaging/flatpak/app.moodlog.Sottovoce.yml
+id: app.moodlog.Sottovoce
+runtime: org.gnome.Platform
+runtime-version: '51'
+sdk: org.gnome.Sdk
+command: moodlog
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # the phone sync receiver listens on the home Wi-Fi
+  - --share=network
+  # the same folders as the .deb, so switching keeps the diary and the settings
+  - --filesystem=xdg-data/moodlog:create
+  - --filesystem=xdg-config/moodlog:create
+  # Dose's medicines, read only
+  - --filesystem=xdg-data/dose:ro
+  # the daily reminder, with its Open button
+  - --talk-name=org.freedesktop.Notifications
+modules:
+  - name: python-packages
+    buildsystem: simple
+    build-options:
+      build-args:
+        - --share=network
+    build-commands:
+      - pip3 install --prefix=/app --no-cache-dir cryptography openpyxl
+
+  - name: sottovoce
+    buildsystem: simple
+    sources:
+      - type: dir
+        path: ../..
+        skip:
+          - android
+          - ios
+          - build
+          - .flatpak-builder
+    build-commands:
+      - install -Dm755 src/moodlog /app/bin/moodlog
+      - ln -s moodlog /app/bin/sottovoce
+      - install -Dm644 data/app.moodlog.Moodlog.desktop /app/share/applications/app.moodlog.Sottovoce.desktop
+      - sed -i 's/^Icon=.*/Icon=app.moodlog.Sottovoce/' /app/share/applications/app.moodlog.Sottovoce.desktop
+      - install -Dm644 data/app.moodlog.Moodlog.svg /app/share/icons/hicolor/scalable/apps/app.moodlog.Sottovoce.svg
+      - install -Dm644 data/app.moodlog.Sottovoce.metainfo.xml /app/share/metainfo/app.moodlog.Sottovoce.metainfo.xml
+      - for po in po/*.po; do install -Dm644 "$po" "/app/share/moodlog/po/$(basename "$po")"; done
+      - install -Dm644 LICENSE /app/share/licenses/app.moodlog.Sottovoce/LICENSE

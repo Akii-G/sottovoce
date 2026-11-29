@@ -85,6 +85,9 @@ APP_ID = "app.moodlog.Sottovoce"
 VERSION = "3.4.0"
 IS_WINDOWS = sys.platform == "win32"
 IS_MAC = sys.platform == "darwin"
+# Inside a Flatpak there's no systemd for the app: the receiver and the reminder run in one
+# background process of the app itself, started at login through the Background portal.
+IS_FLATPAK = sys.platform.startswith("linux") and os.path.exists("/.flatpak-info")
 
 # ----------------------------------------------------------------- languages
 # Text in the app goes through tr() (and trn() for plurals). Translations are plain
@@ -125,6 +128,8 @@ def default_config_dir():
         return os.path.join(GLib.get_user_data_dir(), "Moodlog", "settings")
     if IS_MAC:   # ~/Library/Application Support/Sottovoce/settings
         return os.path.join(mac_support_dir(), "Sottovoce", "settings")
+    if IS_FLATPAK:   # the same folder as the .deb (the Flatpak may see it), not ~/.var/app
+        return os.path.expanduser("~/.config/moodlog")
     return os.path.join(GLib.get_user_config_dir(), "moodlog")
 
 
@@ -156,7 +161,7 @@ def po_paths(code):
     dirs = [os.environ.get("MOODLOG_PO_DIR"), getattr(sys, "_MEIPASS", None) and os.path.join(sys._MEIPASS, "po"),
             os.path.join(here, "..", "po"),
             os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "po"),
-            "/usr/share/moodlog/po"]
+            "/usr/share/moodlog/po", "/app/share/moodlog/po"]
     return [os.path.join(d, code + ".po") for d in dirs if d]
 
 
@@ -262,6 +267,8 @@ def default_data_dir():
         return os.path.join(GLib.get_user_data_dir(), "Moodlog")
     if IS_MAC:       # ~/Library/Application Support/Sottovoce
         return os.path.join(mac_support_dir(), "Sottovoce")
+    if IS_FLATPAK:   # the same folder as the .deb, so switching keeps everything
+        return os.path.expanduser("~/.local/share/moodlog")
     return os.path.join(GLib.get_user_data_dir(), "moodlog")
 
 
@@ -2993,6 +3000,7 @@ def dose_path():
     base = os.environ.get("DOSE_DATA_DIR") or (
         os.path.join(GLib.get_user_data_dir(), "Dose") if IS_WINDOWS else
         os.path.join(mac_support_dir(), "Dose") if IS_MAC else
+        os.path.expanduser("~/.local/share/dose") if IS_FLATPAK else
         os.path.join(os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share"), "dose"))
     return os.path.join(base, "dose.json")
 
@@ -4268,9 +4276,35 @@ def run_sync_server():
 
     It only accepts data (POST with the secret token). It never sends any data back.
     """
-    import http.server
-
     cfg = sync_config()
+    server = build_sync_server(cfg)
+    if sys.stdout is not None:    # a windowed .exe on Windows has no console
+        print("Sottovoce sync listening on port %d" % cfg["port"], flush=True)
+    script = os.path.realpath(os.path.abspath(sys.argv[0]))
+    if IS_WINDOWS:
+        # the installer closes the receiver and runs `--resume-sync` after an update
+        import threading
+        updated = threading.Event()
+        with open(receiver_pid_path(), "w") as f:
+            f.write(str(os.getpid()))
+    else:
+        updated = watch_for_update(script, server)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        return 0
+    server.server_close()
+    if updated.is_set():
+        # Moodlog was updated (for example by apt): carry on with the new version, in the
+        # same process, so a receiver started by systemd or by hand stays up to date.
+        print("Sottovoce was updated: restarting the sync receiver", flush=True)
+        restart_self(sys.argv[1:])
+    return 0
+
+
+def build_sync_server(cfg):
+    """The phone sync receiver, not started yet (serve_forever starts it)."""
+    import http.server
 
     class Handler(http.server.BaseHTTPRequestHandler):
         server_version = "Sottovoce/" + VERSION
@@ -4417,29 +4451,7 @@ def run_sync_server():
             socketserver.TCPServer.server_bind(self)
             self.server_name, self.server_port = self.server_address[:2]
 
-    server = Server(("0.0.0.0", int(cfg["port"])), Handler)
-    if sys.stdout is not None:    # a windowed .exe on Windows has no console
-        print("Sottovoce sync listening on port %d" % cfg["port"], flush=True)
-    script = os.path.realpath(os.path.abspath(sys.argv[0]))
-    if IS_WINDOWS:
-        # the installer closes the receiver and runs `--resume-sync` after an update
-        import threading
-        updated = threading.Event()
-        with open(receiver_pid_path(), "w") as f:
-            f.write(str(os.getpid()))
-    else:
-        updated = watch_for_update(script, server)
-    try:
-        server.serve_forever()
-    except KeyboardInterrupt:
-        return 0
-    server.server_close()
-    if updated.is_set():
-        # Moodlog was updated (for example by apt): carry on with the new version, in the
-        # same process, so a receiver started by systemd or by hand stays up to date.
-        print("Sottovoce was updated: restarting the sync receiver", flush=True)
-        restart_self(sys.argv[1:])
-    return 0
+    return Server(("0.0.0.0", int(cfg["port"])), Handler)
 
 
 def file_stamp(path):
@@ -5808,6 +5820,8 @@ def apply_reminder(on, time):
         return win_apply_reminder(on, time)
     if IS_MAC:
         return mac_apply_reminder(on, time)
+    if IS_FLATPAK:
+        return flatpak_refresh_background()
     unit_dir = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "systemd", "user")
     path = os.path.join(unit_dir, REMINDER_TIMER)
     if not on:
@@ -5871,6 +5885,114 @@ def remind():
     return 0
 
 
+
+
+# ----------------------------------------------------------------- Flatpak
+# A Flatpak can't use systemd: one background process of the app (`moodlog --background`)
+# runs the phone receiver and the daily reminder, whichever is on. The Background portal
+# starts it at login; while the app runs it is started with flatpak-spawn (a sandbox of its
+# own, so it keeps going when the window closes). It reads the settings every few seconds
+# and stops by itself when neither is on. A lock file keeps it to one copy.
+
+def flatpak_lock_path():
+    return os.path.join(config_dir(), "background.lock")
+
+
+def flatpak_background_wanted():
+    on, _time = reminder_settings()
+    return bool(load_config().get("receiver_on")) or on
+
+
+def flatpak_background_running():
+    import fcntl
+    try:
+        with open(flatpak_lock_path(), "a") as f:
+            fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            fcntl.flock(f, fcntl.LOCK_UN)
+            return False
+    except OSError:
+        return True
+
+
+def flatpak_portal_background(on):
+    """Asks the Background portal to start Sottovoce's background part at login (or not).
+    The first time, the desktop may ask whether that's allowed."""
+    try:
+        bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+        options = {"reason": GLib.Variant("s", tr("To receive your phone's entries and remind you "
+                                                  "while the window is closed.")),
+                   "autostart": GLib.Variant("b", bool(on)),
+                   "commandline": GLib.Variant("as", ["moodlog", "--background"]),
+                   "dbus-activatable": GLib.Variant("b", False)}
+        bus.call_sync("org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop",
+                      "org.freedesktop.portal.Background", "RequestBackground",
+                      GLib.Variant("(sa{sv})", ("", options)), None, Gio.DBusCallFlags.NONE, 10000, None)
+        return True, ""
+    except GLib.Error as err:
+        return False, err.message
+
+
+def flatpak_refresh_background():
+    """After a change to the receiver or the reminder: start (or no longer autostart) the
+    background part. A running one notices the change by itself."""
+    wanted = flatpak_background_wanted()
+    ok, err = flatpak_portal_background(wanted)
+    if wanted and not flatpak_background_running():
+        try:
+            subprocess.Popen(["flatpak-spawn", "moodlog", "--background"], start_new_session=True,
+                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except OSError as e:
+            return False, str(e)
+    return ok, err
+
+
+def minutes_of(hhmm):
+    return int(hhmm[:2]) * 60 + int(hhmm[3:5])
+
+
+def run_flatpak_background():
+    """`moodlog --background` in the Flatpak: the receiver and the reminder."""
+    import fcntl, threading
+    lock = open(flatpak_lock_path(), "a")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        return 0        # already running
+    server, serving, reminded = None, None, None
+    every = float(os.environ.get("MOODLOG_BACKGROUND_CHECK", "15"))
+    while True:
+        receiver = bool(load_config().get("receiver_on"))
+        on, at = reminder_settings()
+        if not receiver and not on:
+            break
+        try:
+            cfg = sync_config()
+            now_serving = (data_dir(), int(cfg["port"]))
+        except (OSError, ValueError):
+            now_serving = None
+        if server is not None and (not receiver or now_serving != serving):
+            server.shutdown()       # off, or another data folder or port: start again
+            server.server_close()
+            server = None
+        if receiver and server is None and now_serving:
+            try:
+                server = build_sync_server(cfg)
+                serving = now_serving
+                threading.Thread(target=server.serve_forever, daemon=True).start()
+                print("Sottovoce sync listening on port %d" % cfg["port"], flush=True)
+            except OSError as err:      # the port is taken (the .deb's receiver?): try again later
+                print("moodlog: can't listen on port %s (%s)" % (cfg["port"], err), file=sys.stderr, flush=True)
+                server = None
+        now = dt.datetime.now()
+        late = minutes_of(now.strftime("%H:%M")) - minutes_of(at)
+        if on and reminded != now.date() and 0 <= late < 5:
+            reminded = now.date()
+            threading.Thread(target=remind, daemon=True).start()
+        time_sleep(every)
+    if server is not None:
+        server.shutdown()
+        server.server_close()
+    return 0
 
 
 # ----------------------------------------------------------------- Mac
@@ -6114,6 +6236,11 @@ def receiver_set(on):
     if IS_MAC:
         return (mac_agent_on(MAC_SYNC_LABEL, ["--sync-server"], {"RunAtLoad": True, "KeepAlive": True})
                 if on else mac_agent_off(MAC_SYNC_LABEL))
+    if IS_FLATPAK:
+        cfg = load_config()
+        cfg["receiver_on"] = bool(on)
+        save_config(cfg)
+        return flatpak_refresh_background()
     if not IS_WINDOWS:
         systemctl("daemon-reload")
         return systemctl("enable" if on else "disable", "--now", SERVICE)
@@ -6129,7 +6256,7 @@ def receiver_set(on):
 
 
 def receiver_running():
-    if IS_MAC:
+    if IS_MAC or IS_FLATPAK:
         return receiver_listening()
     if not IS_WINDOWS:
         return systemctl("is-active", "--quiet", SERVICE)[0]
@@ -6140,6 +6267,8 @@ def receiver_restart():
     """After the data folder changed: the receiver reads it when it starts."""
     if IS_MAC:
         mac_launchctl("kickstart", "-k", "%s/%s" % (mac_domain(), MAC_SYNC_LABEL))
+    elif IS_FLATPAK:
+        pass        # the background part notices the new folder by itself
     elif not IS_WINDOWS:
         systemctl("try-restart", SERVICE)
     elif receiver_running():
@@ -10979,9 +11108,10 @@ class App(Adw.Application):
         if not self.get_active_window():
             apply_style(load_config().get("style", default_style()))
             watch_window_dots()
-            if IS_MAC:
+            if IS_MAC or IS_FLATPAK:
                 import threading
-                threading.Thread(target=mac_refresh_agents, daemon=True).start()
+                threading.Thread(target=mac_refresh_agents if IS_MAC else flatpak_refresh_background,
+                                 daemon=True).start()
         win = self.get_active_window() or Window(self, self.page)
         win.present()
 
@@ -11076,6 +11206,8 @@ def main(argv):
     if "--sync-server" in argv:
         mac_hide_from_dock()
         return run_sync_server()
+    if "--background" in argv and IS_FLATPAK:
+        return run_flatpak_background()
     if "--resume-sync" in argv:
         return resume_receiver()
     if "--changelog" in argv:

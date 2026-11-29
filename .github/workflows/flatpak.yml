@@ -1,0 +1,73 @@
+name: Flatpak
+
+on:
+  push:
+    branches: [main]
+    paths: ["src/**", "data/**", "po/**", "packaging/flatpak/**", ".github/workflows/flatpak.yml"]
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write   # attach the .flatpak to a release
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51
+      options: --privileged
+    outputs:
+      bundle: ${{ steps.version.outputs.bundle }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version
+        id: version
+        run: |
+          VERSION=$(sed -n 's/^VERSION = "\(.*\)"/\1/p' src/moodlog)
+          echo "bundle=Sottovoce-Linux-$VERSION.flatpak" >> "$GITHUB_OUTPUT"
+
+      - uses: flatpak/flatpak-github-actions/flatpak-builder@v6
+        with:
+          bundle: ${{ steps.version.outputs.bundle }}
+          manifest-path: packaging/flatpak/app.moodlog.Sottovoce.yml
+          cache-key: flatpak-builder-${{ github.sha }}
+
+      - name: Install it and try it
+        env:
+          BUNDLE: ${{ steps.version.outputs.bundle }}
+        run: |
+          set -x
+          flatpak install -y --noninteractive --bundle "$BUNDLE"
+          flatpak info app.moodlog.Sottovoce
+          flatpak run --command=moodlog app.moodlog.Sottovoce --version
+          flatpak run --command=python3 app.moodlog.Sottovoce -c "import cryptography, gi; gi.require_version('Gtk', '4.0'); gi.require_version('Adw', '1'); from gi.repository import Gtk, Adw; print('ok', cryptography.__version__)"
+          flatpak run --command=python3 app.moodlog.Sottovoce -c "import openpyxl; print('openpyxl', openpyxl.__version__)"
+          # the background part: with the receiver on it listens, with it off it stops by itself
+          mkdir -p ~/.config/moodlog ~/.local/share/moodlog
+          echo '{"receiver_on": true}' > ~/.config/moodlog/config.json
+          flatpak run --env=MOODLOG_BACKGROUND_CHECK=2 --command=moodlog app.moodlog.Sottovoce --background > bg.log 2>&1 &
+          BG=$!
+          for i in $(seq 1 30); do curl -s http://127.0.0.1:8765/ && break; sleep 1; done
+          curl -sf http://127.0.0.1:8765/ | grep -q "Sottovoce sync is running"
+          echo '{"receiver_on": false}' > ~/.config/moodlog/config.json
+          for i in $(seq 1 20); do kill -0 $BG 2>/dev/null || break; sleep 1; done
+          cat bg.log
+          ! kill -0 $BG 2>/dev/null
+          # the doctor report (cairo, fonts) inside the sandbox
+          flatpak run --command=moodlog app.moodlog.Sottovoce --report ~/.local/share/moodlog/report.pdf
+          test -s ~/.local/share/moodlog/report.pdf
+  attach:
+    if: github.event_name == 'release'
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: "*x86_64*"
+          merge-multiple: true
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" *.flatpak --clobber -R "${{ github.repository }}"

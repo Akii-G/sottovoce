@@ -3031,3 +3031,6 @@ msgstr "Mac"
 msgid "On a Mac, if macOS asks whether Sottovoce may accept incoming network connections, choose Allow: that's the phone connecting. If the firewall is on and the phone can't connect, open System Settings → Network → Firewall → Options and allow Sottovoce."
 msgstr "Su Mac, se macOS chiede se Sottovoce può accettare connessioni di rete in entrata, scegli Consenti: è il telefono che si collega. Se il firewall è attivo e il telefono non riesce a collegarsi, apri Impostazioni di Sistema → Rete → Firewall → Opzioni e consenti Sottovoce."
 
+
+msgid "To receive your phone's entries and remind you while the window is closed."
+msgstr "Per ricevere le voci dal telefono e ricordarti di scrivere anche a finestra chiusa."
